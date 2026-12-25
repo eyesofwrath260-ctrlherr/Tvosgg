@@ -17,6 +17,7 @@ enum class Effect {
 
 class AudioEngine {
 public:
+    struct Impl;
     AudioEngine();
     ~AudioEngine();
 
