@@ -28,7 +28,6 @@ public:
     void setIntensity(float intensity);
 
 private:
-    struct Impl;
     Impl* impl_;
 };
 
