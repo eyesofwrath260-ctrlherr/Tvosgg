@@ -79,9 +79,15 @@ void android_main(android_app*app){
 
  XrViewConfigurationView vc[2]={{XR_TYPE_VIEW_CONFIGURATION_VIEW},{XR_TYPE_VIEW_CONFIGURATION_VIEW}};uint32_t nv;
  CHECK(xrEnumerateViewConfigurationViews(inst,sys,XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO,2,&nv,vc));
+ uint32_t formatCount=0;CHECK(xrEnumerateSwapchainFormats(ses,0,&formatCount,nullptr));
+ std::vector<int64_t> formats(formatCount);CHECK(xrEnumerateSwapchainFormats(ses,formatCount,&formatCount,formats.data()));
+ int64_t swapchainFormat=0;
+ for(int64_t f:formats)if(f==GL_SRGB8_ALPHA8){swapchainFormat=f;break;}
+ if(!swapchainFormat)for(int64_t f:formats)if(f==GL_RGBA8){swapchainFormat=f;break;}
+ if(!swapchainFormat){__android_log_print(ANDROID_LOG_ERROR,"manor","No supported RGBA OpenGL ES swapchain format");abort();}
  Eye eye[2];
  for(int i=0;i<2;i++){Eye&e=eye[i];e.w=vc[i].recommendedImageRectWidth;e.h=vc[i].recommendedImageRectHeight;
-  XrSwapchainCreateInfo c{XR_TYPE_SWAPCHAIN_CREATE_INFO};c.usageFlags=XR_SWAPCHAIN_USAGE_COLOR_ATTACHMENT_BIT;c.format=GL_SRGB8_ALPHA8;c.sampleCount=c.faceCount=c.arraySize=c.mipCount=1;c.width=e.w;c.height=e.h;
+  XrSwapchainCreateInfo c{XR_TYPE_SWAPCHAIN_CREATE_INFO};c.usageFlags=XR_SWAPCHAIN_USAGE_COLOR_ATTACHMENT_BIT;c.format=swapchainFormat;c.sampleCount=c.faceCount=c.arraySize=c.mipCount=1;c.width=e.w;c.height=e.h;
   CHECK(xrCreateSwapchain(ses,&c,&e.sc));uint32_t n;CHECK(xrEnumerateSwapchainImages(e.sc,0,&n,nullptr));e.img.assign(n,{XR_TYPE_SWAPCHAIN_IMAGE_OPENGL_ES_KHR});
   CHECK(xrEnumerateSwapchainImages(e.sc,n,&n,(XrSwapchainImageBaseHeader*)e.img.data()));
   glGenRenderbuffers(1,&e.depth);glBindRenderbuffer(GL_RENDERBUFFER,e.depth);glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH_COMPONENT24,e.w,e.h);}
